@@ -1,0 +1,7 @@
+node_modules/
+.env*
+tmp/
+HydroSafe-Preview.html
+*.zip
+*.log
+clients/

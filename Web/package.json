@@ -1,0 +1,1 @@
+{"name":"hydrosafe-render","version":"1.0.0","private":true,"type":"module","engines":{"node":">=22.14.0 <25"},"scripts":{"start":"node server.js","test":"node --test test/*.test.js"},"dependencies":{"pg":"8.23.1"},"devDependencies":{"@electric-sql/pglite":"0.6.3","@playwright/test":"^1.66.0"}}

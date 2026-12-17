@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: hydrosafe-mini
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        sync: false
+      - key: WEB_TOKEN
+        sync: false
+      - key: APP_TOKEN
+        sync: false
+      - key: DEVICE_TOKEN
+        sync: false
