@@ -6,6 +6,11 @@
 <meta name="theme-color" content="#f5f7f3">
 <title>HydroSafe Mini · Toren rumah</title>
 <!-- font license -->
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon180.png">
+<link rel="icon" href="/icon192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HydroSafe">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -154,6 +159,18 @@
       <p id="authNote" role="status"></p>
       <button class="outline" id="connections">Ganti sumber data</button>
       <button class="outline" id="logout" hidden>Hapus sesi</button>
+      <hr>
+      <h2><i data-icon="wifi"></i>Wi-Fi ESP32</h2>
+      <p id="wifiMeta" style="overflow-wrap:anywhere"></p>
+      <button class="start" id="wifiChange" type="button">Ganti Wi-Fi</button>
+      <p role="status" id="wifiReply"></p>
+      <details id="wifiSteps"><summary>Langkah ganti Wi-Fi</summary>
+        <p>1. Tunggu PIN di LCD. Jika offline, tahan BOOT selama 5 detik saat ESP32 menyala, lalu lepaskan. Jika Wi-Fi lama hilang, hotspot akan muncul setelah sekitar 30 detik.</p>
+        <p>2. Sambungkan HP ke HydroSafe-Mini-Setup memakai PIN LCD. Tetap terhubung walau tanpa internet.</p>
+        <a href="http://192.168.4.1/" target="_blank" rel="noopener noreferrer">Buka portal ESP32 · 192.168.4.1</a>
+        <p>3. Pilih Configure WiFi, pilih jaringan 2,4 GHz, masukkan sandi dan tekan Save. Biarkan DEVICE_TOKEN kosong untuk mempertahankan token tersimpan.</p>
+        <p>4. Sambungkan HP kembali ke internet. Pastikan pompa siap sebelum memilih Auto.</p>
+      </details>
     </article>
     <article class="card preferenceBox">
       <form id="prefs"><h2><i data-icon="tune"></i>Kalibrasi &amp; biaya</h2>

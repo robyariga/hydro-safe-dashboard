@@ -10,7 +10,7 @@ function equal(a,b){
   const x=Buffer.from(a||''),y=Buffer.from(b||'');
   return x.length===y.length&&timingSafeEqual(x,y);
 }
-const types={'index.html':'text/html; charset=utf-8','style.css':'text/css','app.js':'text/javascript','reports.js':'text/javascript','toren.webp':'image/webp','manrope.woff2':'font/woff2','LICENSE':'text/plain'};
+const types={'manifest.webmanifest':'application/manifest+json','icon180.png':'image/png','icon192.png':'image/png','icon512.png':'image/png','index.html':'text/html; charset=utf-8','style.css':'text/css','app.js':'text/javascript','reports.js':'text/javascript','toren.webp':'image/webp','manrope.woff2':'font/woff2','LICENSE':'text/plain'};
 export function server(run,keys,local=false){
   const {WEB_TOKEN,DEVICE_TOKEN,APP_TOKEN}=keys;
   if(new Set([WEB_TOKEN,DEVICE_TOKEN,APP_TOKEN]).size!==3||
@@ -72,7 +72,8 @@ export function server(run,keys,local=false){
       let op=path.slice(5);
       if(native){
         if(h['x-hydrosafe']!=='mini')return reply(403,'Akses ditolak');
-        if(device&&post&&body.action===undefined)op='sample';
+        if(app&&post&&['reset','calibration'].includes(body.op)&&body.action===undefined)op=body.op;
+        else if(device&&post&&body.action===undefined&&body.op===undefined)op='sample';
         else if(app&&(!post||typeof body.action==='string'))op=post?'command':'tank';
         else return reply(403,'Peran tidak sesuai');
       }else if(post){

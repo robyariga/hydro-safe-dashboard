@@ -49,8 +49,30 @@ test('Hak akses API terpisah',async t=>{
   const base='http://127.0.0.1:'+api.address().port+'/api/';
   const call=(token,b)=>fetch(base+'tank',{method:b?'POST':'GET',headers:{Authorization:'Bearer '+token,'X-HydroSafe':'mini'},body:JSON.stringify(b)});
   assert.equal((await fetch(base+'report')).status,401);
+  for(const op of ['reset','calibration']){
+    assert.equal(await (await call(keys.APP_TOKEN,{op})).json(),op);
+    assert.equal((await call(keys.DEVICE_TOKEN,{op})).status,403);
+    assert.equal((await call('wrong',{op})).status,401);
+  }
   assert.equal((await call(keys.APP_TOKEN,{})).status,403);
   assert.equal((await call(keys.DEVICE_TOKEN,{action:'a'})).status,403);
   assert.equal(await (await call(keys.DEVICE_TOKEN,{})).json(),'sample');
   assert.equal(await (await call(keys.APP_TOKEN)).json(),'tank');
+});
+
+test('Hotspot hanya pada firmware baru, perintah sekali dan kedaluwarsa',async t=>{
+ const db=new PGlite();t.after(()=>db.close());await init(db);
+ let now=Date.UTC(2026,11,17,5);
+ const run=(op,b)=>db.transaction(tx=>operation(tx,op,b,()=>now));
+ const cmd=()=>run('command',{action:'w'});
+ const sample=(wifiSetup)=>run('sample',{wifiSetup,ssid:'Toren',ip:'192.168.1.5',rssi:-51,
+   levelPercent:25,distanceCm:17,pumpOn:false,automatic:false,pulses:0,flowHz:0,fault:'TIDAK ADA',timedManual:true,direct:true});
+ await sample(false);assert.equal((await cmd())[0],409);
+ now+=2000;await sample(true);
+ assert.equal((await run('tank'))[1].wifi.ssid,'Toren');
+ assert.equal((await cmd())[0],200);
+ now+=2000;assert.equal((await sample(true))[1].action,'w');
+ now+=2000;assert.equal((await sample(true))[1].action,null);
+ await cmd(); now+=6000;assert.equal((await sample(true))[1].action,null);
+ await cmd(); now+=1000;assert.equal((await sample(false))[1].action,null);
 });

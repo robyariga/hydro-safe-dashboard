@@ -410,8 +410,24 @@ $('calForm').onsubmit=async e=>{
   }
 };
 
+$('wifiChange').onclick=async()=>{
+  $('wifiSteps').open=true;
+  if(demo||!state.online||!state.wifi||Date.now()-lastReceived>10000){
+    $('wifiReply').textContent='Gunakan tombol BOOT sesuai petunjuk di bawah.';
+    return;
+  }
+  if(!window.confirm('Buka hotspot ESP32? Pompa akan berhenti dan ESP32 akan offline. Siapkan HP di dekat LCD.'))return;
+  $('wifiChange').disabled=true;
+  try{
+    $('wifiReply').textContent=await api('pump',{method:'POST',headers:{'X-HydroSafe':'pump','Content-Type':'application/json'},body:JSON.stringify({action:'w'})});
+  }catch(e){$('wifiReply').textContent=e.message}
+  finally{$('wifiChange').disabled=false}
+};
 function render(){
   const s=state, live=s.online, level=live?s.levelPercent:null;
+  $('wifiMeta').textContent=demo?'Simulasi · Pilih ESP32 asli untuk mengaktifkan hotspot.':
+    !live?'ESP32 offline · Gunakan BOOT.':!s.wifi?'Kontrol jarak jauh perlu firmware 1.4.':
+    s.wifi.ssid+' · '+s.wifi.rssi+' dBm · IP '+s.wifi.ip;
   const fault=live && s.fault!=='TIDAK ADA';
   $('network').textContent=demo?'Simulasi':live?'ESP32':'ESP32 offline';
   $('demoLevel').style.setProperty('--slider',level+'%');

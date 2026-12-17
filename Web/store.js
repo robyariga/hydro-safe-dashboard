@@ -53,15 +53,23 @@ export async function operation(db,method,body={},clock=Date.now){
       await query('INSERT INTO hs_samples VALUES($1,$2)',now,JSON.stringify(item));
       if(!last||Math.floor(now/60000)!==Math.floor(last.time/60000))
         await query('DELETE FROM hs_samples WHERE t<$1',now-86400000);
+      s.wifi=body.wifiSetup===true ? {ssid:typeof body.ssid==='string'?body.ssid.slice(0,32):'',
+        ip:typeof body.ip==='string'?body.ip.slice(0,15):'',rssi:Number.isInteger(body.rssi)?body.rssi:null}:null;
       s.last=item;
       const cmd=s.cmd;
       delete s.cmd;
-      const deliver=cmd && cmd.until>now && (cmd.action==='0'||(!gap&&allowed(item,cmd.action)));
+      const deliver=cmd && cmd.until>now && (cmd.action==='0'||(cmd.action==='w'&&s.wifi)||(!gap&&allowed(item,cmd.action)));
       await save();
       return [200,{action:deliver?cmd.action:null,remaining:deliver?cmd.until-now:0}];
     }
     case 'command':{
       const a=body.action;
+      if(a==='w'){
+        if(!online||!s.wifi||s.cmd?.until>now)return [409,'Periksa firmware dan koneksi ESP32, lalu coba lagi.'];
+        s.cmd={action:'w',until:now+5000};
+        await save();
+        return [200,'Permintaan dikirim. Tunggu PIN pada LCD ESP32.'];
+      }
       if(!['1','a','0'].includes(a))return [400,'Perintah tidak valid'];
       if(!online||!allowed(last,a)||(a!=='0'&&s.cmd?.until>now))
         return [409,'Periksa koneksi, mode, sensor, dan status pompa.'];
@@ -69,14 +77,14 @@ export async function operation(db,method,body={},clock=Date.now){
       await save();
       return [200,'Perintah dikirim. Tunggu status ESP32.'];
     }
-    case 'status':return [200,{...last,online,observed:last?.time??null,epoch:s.epoch||0,
+    case 'status':return [200,{...last,online,wifi:s.wifi??null,observed:last?.time??null,epoch:s.epoch||0,
       calibration:cal,provisional:!s.calibration,flowConfirmed:!!last?.pumpOn&&last.flowHz>=3}];
     case 'history':return [200,(await query('SELECT data FROM hs_samples WHERE t>$1 ORDER BY t',now-86400000))
       .map(({data})=>({observed:data.time,level:data.levelPercent,distance:data.distanceCm,auto:data.automatic,pump:data.pumpOn,fault:data.fault,flow:data.flowHz}))];
     case 'tank':{
       const since=Math.max(Number(body.since)||0,now-86400000);
       const items=(await query('SELECT data FROM hs_samples WHERE t>$1 ORDER BY t',since)).map(r=>r.data);
-      return [200,{now,items,days:await days(),resets:await resets(),ppl:(cal.end-cal.start)/cal.liters}];
+      return [200,{now,items,wifi:s.wifi??null,epoch:s.epoch||0,provisional:!s.calibration,days:await days(),resets:await resets(),ppl:(cal.end-cal.start)/cal.liters}];
     }
     case 'calibration':{
       const {start,end,liters}=body;
@@ -109,6 +117,7 @@ export async function operation(db,method,body={},clock=Date.now){
 }
 
 function allowed(r,a){
+  if(a==='w')return false;
   if(a==='0')return true;
   if(r.fault!=='TIDAK ADA'||r.levelPercent===null||r.pumpOn)return false;
   return a==='a'||(r.timedManual&&!r.automatic&&r.levelPercent<97);
